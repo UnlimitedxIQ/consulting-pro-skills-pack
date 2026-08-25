@@ -3,7 +3,8 @@ name: openai-tools
 description: >
   Use when any task requires calling the OpenAI API — image generation (DALL-E 3),
   text completion (GPT-4o), text-to-speech (TTS), transcription (Whisper), or
-  embeddings. Contains ready-to-run curl/Python patterns for each endpoint.
+  embeddings — or Atlas Cloud's optional OpenAI-compatible text chat endpoint.
+  Contains ready-to-run curl/Python patterns for each endpoint.
   API key is read from OPENAI_API_KEY env var. Use proactively when the user asks
   to generate images, use GPT, or needs any OpenAI service.
 ---
@@ -18,6 +19,9 @@ export OPENAI_API_KEY="$OPENAI_API_KEY"
 ```
 
 All code examples below read the key from `os.environ["OPENAI_API_KEY"]`.
+
+Atlas Cloud is an explicit opt-in for text chat only. Its helper reads
+`ATLASCLOUD_API_KEY`; it does not change the OpenAI defaults below.
 
 ---
 
@@ -91,6 +95,43 @@ with urllib.request.urlopen(req) as resp:
 print(data["choices"][0]["message"]["content"])
 EOF
 ```
+
+---
+
+## Optional Atlas Cloud — Text Chat
+
+Use this path only when the user explicitly selects Atlas Cloud or the project
+already uses `ATLASCLOUD_API_KEY`. The helper uses Atlas Cloud's
+OpenAI-compatible Chat Completions endpoint; it does not claim compatibility
+with the OpenAI image, TTS, transcription, or embeddings endpoints documented
+elsewhere in this skill.
+
+Read the live model catalog before choosing a model:
+
+```bash
+export ATLASCLOUD_API_KEY="your-api-key"
+python3 scripts/atlas_chat.py --list-models
+```
+
+Then make a text request with a current model identifier:
+
+```bash
+python3 scripts/atlas_chat.py \
+  --model dots-studio/dots-3-note-prev-free \
+  --prompt "Summarize the benefits of a structured discovery workshop."
+```
+
+The helper sends the Chat Completions POST exactly once. It does not retry a
+request that may already have reached the provider. `--max-tokens` defaults to
+512 so reasoning-capable models have room to produce visible answer text.
+
+### Atlas safety notes
+
+- Never put `ATLASCLOUD_API_KEY` in source files, prompts, or logs.
+- Check the live catalog because model identifiers and availability can change.
+- Treat an empty answer or network failure as inconclusive; do not automatically
+  resubmit the same potentially billable request.
+- Use only the capabilities documented for the selected model and endpoint.
 
 ---
 
